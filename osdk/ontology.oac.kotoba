@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-0899
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.quarryopsnec0899.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-0899")
+  (:iri-base "https://itonami.cloud/ns/quarry-ops-nec-0899#")
+
+  (class :quarry-ops-nec-0899/QuarrySite
+    (:extends [:kotoba/Resource])
+    (:implements [:quarry-ops-nec-0899/DomainGovernedArtifact])
+    (:primary-key :quarry-ops-nec-0899/siteId)
+    (:required [:quarry-ops-nec-0899/siteId :quarry-ops-nec-0899/siteName :quarry-ops-nec-0899/regionCode :quarry-ops-nec-0899/extractionCapacityTonsPerDay :quarry-ops-nec-0899/operationalStatus :quarry-ops-nec-0899/lastInspectionDate])
+    (:invariant "A governance decision may only be recorded when the site's current operation phase is 'govern' or 'decide' and at least one advisory recomme")
+    (:meaning "governor"))
+
+  (class :quarry-ops-nec-0899/MineralProductLine
+    (:extends [:kotoba/Resource])
+    (:implements [:quarry-ops-nec-0899/DomainGovernedArtifact])
+    (:primary-key :quarry-ops-nec-0899/productLineId)
+    (:required [:quarry-ops-nec-0899/productLineId :quarry-ops-nec-0899/productName :quarry-ops-nec-0899/gradeSpecification :quarry-ops-nec-0899/annualOutputTons :quarry-ops-nec-0899/isCertified :quarry-ops-nec-0899/siteId])
+    (:invariant "An advisory recommendation may only be generated when the site's current operation phase is 'advise' and the phase has not yet been complete")
+    (:meaning "advisor"))
+
+  (class :quarry-ops-nec-0899/QuarryOperationPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:quarry-ops-nec-0899/DomainGovernedArtifact])
+    (:primary-key :quarry-ops-nec-0899/phaseId)
+    (:required [:quarry-ops-nec-0899/phaseId :quarry-ops-nec-0899/phaseName :quarry-ops-nec-0899/startedAt :quarry-ops-nec-0899/completedAt :quarry-ops-nec-0899/isHumanApprovalRequired :quarry-ops-nec-0899/siteId])
+    (:invariant "A phase transition may only proceed from 'intake' to 'advise' to 'govern' to 'decide' to 'commit' or 'hold'; no backward or skip transitions")
+    (:meaning "guard"))
+
+  (class :quarry-ops-nec-0899/AdvisoryRecommendation
+    (:extends [:kotoba/Resource])
+    (:implements [:quarry-ops-nec-0899/DomainGovernedArtifact])
+    (:primary-key :quarry-ops-nec-0899/recommendationId)
+    (:required [:quarry-ops-nec-0899/recommendationId :quarry-ops-nec-0899/recommendationText :quarry-ops-nec-0899/riskScore :quarry-ops-nec-0899/confidenceLevel :quarry-ops-nec-0899/generatedAt :quarry-ops-nec-0899/phaseId])
+    (:invariant "Every governance decision must have at least one corresponding audit ledger entry, and ledger entries are append-only with cryptographic pay")
+    (:meaning "ledger"))
+
+  (class :quarry-ops-nec-0899/GovernanceDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:quarry-ops-nec-0899/DomainGovernedArtifact])
+    (:primary-key :quarry-ops-nec-0899/decisionId)
+    (:required [:quarry-ops-nec-0899/decisionId :quarry-ops-nec-0899/decisionOutcome :quarry-ops-nec-0899/decidedBy :quarry-ops-nec-0899/rationale :quarry-ops-nec-0899/decidedAt :quarry-ops-nec-0899/recommendationId])
+    (:invariant "A mineral product line may only be marked as certified when its grade specification matches an approved industry standard and the producing")
+    (:meaning "certifier"))
+
+  (class :quarry-ops-nec-0899/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:quarry-ops-nec-0899/DomainGovernedArtifact])
+    (:primary-key :quarry-ops-nec-0899/ledgerEntryId)
+    (:required [:quarry-ops-nec-0899/ledgerEntryId :quarry-ops-nec-0899/eventType :quarry-ops-nec-0899/actorId :quarry-ops-nec-0899/occurredAt :quarry-ops-nec-0899/payloadHash :quarry-ops-nec-0899/decisionId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit-ledger record capturing state transitions, approvals, and governance events for traceability."))
+
+  (relation :quarry-ops-nec-0899/siteProducesProductLine
+    (:from :quarry-ops-nec-0899/QuarrySite)
+    (:to :quarry-ops-nec-0899/MineralProductLine)
+    (:foreign-key :quarry-ops-nec-0899/siteId))
+
+  (relation :quarry-ops-nec-0899/siteHasOperationPhase
+    (:from :quarry-ops-nec-0899/QuarrySite)
+    (:to :quarry-ops-nec-0899/QuarryOperationPhase)
+    (:foreign-key :quarry-ops-nec-0899/siteId))
+
+  (relation :quarry-ops-nec-0899/phaseYieldsRecommendation
+    (:from :quarry-ops-nec-0899/QuarryOperationPhase)
+    (:to :quarry-ops-nec-0899/AdvisoryRecommendation)
+    (:foreign-key :quarry-ops-nec-0899/phaseId))
+
+  (relation :quarry-ops-nec-0899/recommendationInformsDecision
+    (:from :quarry-ops-nec-0899/AdvisoryRecommendation)
+    (:to :quarry-ops-nec-0899/GovernanceDecision)
+    (:foreign-key :quarry-ops-nec-0899/recommendationId))
+
+  (relation :quarry-ops-nec-0899/decisionRecordedInLedger
+    (:from :quarry-ops-nec-0899/GovernanceDecision)
+    (:to :quarry-ops-nec-0899/AuditLedgerEntry)
+    (:foreign-key :quarry-ops-nec-0899/decisionId))
+
+  (action :quarry-ops-nec-0899/register-quarry-site
+    (:target :quarry-ops-nec-0899/QuarrySite)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new quarry-extraction site under ISIC 0899 n.e.c. classification with initial operational parameters."))
+
+  (action :quarry-ops-nec-0899/initiate-operation-phase
+    (:target :quarry-ops-nec-0899/QuarryOperationPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions a quarry site into a new lifecycle phase (intake, advise, govern, decide, commit, or hold)."))
+
+  (action :quarry-ops-nec-0899/generate-advisory-recommendation
+    (:target :quarry-ops-nec-0899/AdvisoryRecommendation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Produces an advisory recommendation from the QuarryOpsAdvisor for a given operation phase."))
+
+  (action :quarry-ops-nec-0899/record-governance-decision
+    (:target :quarry-ops-nec-0899/GovernanceDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a binding commit, hold, or escalate decision by the QuarrySiteGovernor or human approver."))
+
+  (action :quarry-ops-nec-0899/append-audit-ledger-entry
+    (:target :quarry-ops-nec-0899/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the audit ledger capturing a state transition or governance event."))
+
+)
